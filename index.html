@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jarvis mobile</title>
+<meta name="description" content="Consultazione dei dati di Jarvis sul telefono, senza rete.">
+<meta name="theme-color" content="#0A1430">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icona-192.png">
+<link rel="apple-touch-icon" href="icona-192.png">
+<style>
+/* Grafica «torre di controllo»: testata navy, schede tonde, un solo arancione, stati sempre con la parola. */
+:root{
+  --navy:#0A1430; --bg:#F2F4F9; --card:#FFFFFF; --ink:#0E1730; --muted:#5B6685; --line:#DDE2EE;
+  --sig:#FF6A3D; --sig-ink:#0A1430; --ok:#2FB586; --warn:#F5A524; --bad:#E5484D;
+  --r:28px; --r-c:18px; --mono:"Cascadia Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#080F25; --card:#122046; --ink:#EAF0FF; --muted:#9AA7CC; --line:#25356B}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100dvh}
+h1,h2,h3{margin:0;text-wrap:balance}
+header.testata{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 14px;border-bottom:3px solid var(--sig)}
+header.testata .riga{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header.testata h1{font-size:19px;letter-spacing:.2px}
+header.testata p{margin:2px 0 0;font-size:13px;color:#B9C4E6}
+.pill{display:inline-flex;align-items:center;min-height:26px;padding:2px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.pill.bad{background:rgba(229,72,77,.14);color:#B42329;border-color:rgba(229,72,77,.45)}
+.pill.warn{background:rgba(245,165,36,.18);color:#8A5A00;border-color:rgba(245,165,36,.55)}
+.pill.ok{background:rgba(47,181,134,.16);color:#17795A;border-color:rgba(47,181,134,.5)}
+header.testata .pill.warn{background:#F5A524;color:#0A1430;border-color:#F5A524}
+@media (prefers-color-scheme:dark){.pill.bad{color:#FF9A9D}.pill.warn{color:#FFD07A}.pill.ok{color:#7FE0BC}}
+main{flex:1;width:100%;max-width:1040px;margin:0 auto;padding:16px 16px calc(88px + var(--safe-b))}
+.scheda{background:var(--card);border-radius:var(--r);padding:18px;box-shadow:0 1px 2px rgba(10,20,48,.06),0 8px 24px -12px rgba(10,20,48,.18);margin-bottom:14px}
+.scheda h2{font-size:17px;margin-bottom:4px}
+.nota{color:var(--muted);font-size:13px}
+.griglia{display:grid;gap:14px}
+@media (min-width:760px){.griglia.due{grid-template-columns:1fr 1fr}.griglia.tre{grid-template-columns:repeat(3,1fr)}main{padding-top:22px}}
+input[type=search],input[type=date],input[type=password],select{width:100%;min-height:48px;padding:10px 16px;border-radius:var(--r-c);border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+button,.btn{min-height:48px;padding:10px 20px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;transition:transform .12s ease,background-color .12s ease}
+button:active,.btn:active{transform:scale(.96)}
+button.prim{background:var(--sig);border-color:var(--sig);color:var(--sig-ink)}
+button.bad{border-color:var(--bad);color:var(--bad)}
+.riga-az{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.voce{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;min-height:56px;padding:12px 16px;border-radius:var(--r-c);border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;margin-bottom:8px}
+.voce b{font-weight:650}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.campi{display:grid;grid-template-columns:1fr;gap:0}
+@media (min-width:560px){.campi{grid-template-columns:1fr 1fr;column-gap:22px}}
+.campo{padding:9px 0;border-bottom:1px solid var(--line);min-width:0}
+.campo dt{font-size:12px;color:var(--muted);margin:0}
+.campo dd{margin:1px 0 0;font-weight:560;overflow-wrap:anywhere}
+.vuoto{text-align:center;padding:34px 18px}
+.vuoto h2{font-size:19px;margin-bottom:6px}
+.vuoto p{margin:0 auto 16px;max-width:36ch;color:var(--muted)}
+nav.barra{position:fixed;left:0;right:0;bottom:0;background:var(--navy);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + var(--safe-b));border-top:3px solid var(--sig);z-index:5}
+nav.barra button{min-height:52px;background:transparent;border:0;border-radius:var(--r-c);color:#B9C4E6;font-size:13px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;padding:4px}
+nav.barra button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav.barra button[aria-current=page]{color:#fff;background:rgba(255,106,61,.2)}
+nav.barra button[aria-current=page] svg{stroke:var(--sig)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--safe-b));max-width:min(92vw,520px);padding:12px 18px;border-radius:var(--r-c);background:var(--navy);color:#fff;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.toast.err{background:#7A1418}
+dialog{border:0;border-radius:var(--r);padding:20px;max-width:min(92vw,440px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(8,15,37,.6)}
+.assente{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.assente:last-child{border:0}
+.sposta{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;margin-bottom:12px}
+.sposta button{padding:0}
+/* striscia di installazione (installa.js) */
+.installa{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20;display:flex;align-items:center;gap:10px;padding:12px 8px 12px 18px;border-radius:var(--r-c);background:var(--navy);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);border-bottom:3px solid var(--sig)}
+.installa .tx{flex:1;min-width:0}.installa b{display:block;font-size:14.5px}.installa span{display:block;font-size:12.5px;color:#B9C4E6;margin-top:2px}
+.installa .btn.pri{background:var(--sig);border-color:var(--sig);color:var(--sig-ink);min-height:44px;padding:8px 18px}
+.installa .tondo{min-width:44px;min-height:44px;padding:0;border-radius:999px;background:transparent;border:0;color:#fff;font-size:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="testata">
+  <div class="riga"><h1>Jarvis mobile</h1><span id="stato-pill"></span></div>
+  <p id="stato-testo">Nessun dato importato</p>
+</header>
+<main id="vista" tabindex="-1"></main>
+<nav class="barra" aria-label="Sezioni">
+  <button data-vai="cerca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Cerca</button>
+  <button data-vai="ferie"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Ferie</button>
+  <button data-vai="materie"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Materie</button>
+  <button data-vai="dati"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>Dati</button>
+</nav>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script src="core.js"></script>
+<script src="archivio.js"></script>
+<script src="installa.js"></script>
+<script>
+"use strict";
+const J = JarvisMobile, A = ArchivioMobile;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const oggiIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const dataIt = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : (iso || ""); };
+const breve = iso => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ""); return m ? m[2] + "/" + m[1] : (iso || ""); };
+const aggiungiGiorni = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+const nomeGiorno = iso => GIORNI[new Date(iso + "T12:00:00").getDay()];
+
+let P = null;                      /* pacchetto in memoria */
+let vistaAttuale = "cerca", dataFerie = oggiIso(), ufficioFerie = "", ricerca = "", materiaAperta = null;
+
+function toast(t, err) {
+  const x = document.createElement("div"); x.className = "toast" + (err ? " err" : ""); x.setAttribute("role", err ? "alert" : "status"); x.textContent = t;
+  document.body.append(x); setTimeout(() => x.remove(), err ? 8000 : 4500);
+}
+function dialogo(html, montaggio) {
+  const d = $("#dlg"); d.innerHTML = html; d.showModal();
+  d.querySelectorAll("[data-chiudi]").forEach(b => b.onclick = () => d.close());
+  if (montaggio) montaggio(d); return d;
+}
+
+/* ---------- testata ---------- */
+function aggiornaTestata() {
+  const pill = $("#stato-pill"), testo = $("#stato-testo");
+  if (!P) { pill.innerHTML = '<span class="pill bad">Nessun dato</span>'; testo.textContent = "Importa il file esportato da Jarvis"; return; }
+  const e = J.etaDati(P, oggiIso());
+  testo.textContent = "Dati aggiornati al " + dataIt(P.generatoIl);
+  pill.innerHTML = e.vecchio ? '<span class="pill warn">Dati vecchi: ' + e.giorni + ' giorni</span>' : '<span class="pill ok">Dati aggiornati</span>';
+}
+
+/* ---------- importazione ---------- */
+function chiediPassword() {
+  return new Promise(ok => {
+    dialogo('<h3>File protetto</h3><p class="nota">Scrivi la password scelta all\'esportazione.</p><p><input type="password" id="pw" autocomplete="off" aria-label="Password"></p><div class="riga-az"><button class="prim" id="pw-ok">Apri</button><button data-chiudi>Annulla</button></div>', d => {
+      const fine = v => { d.onclose = null; ok(v); };
+      d.onclose = () => fine(null);
+      d.querySelector("#pw-ok").onclick = () => { const v = d.querySelector("#pw").value; d.onclose = null; d.close(); fine(v); };
+      d.querySelector("#pw").focus();
+    });
+  });
+}
+async function importaFile(file) {
+  try {
+    let testo = await file.text();
+    if (testo.charCodeAt(0) === 0xFEFF) testo = testo.slice(1);
+    let o; try { o = JSON.parse(testo); } catch (e) { throw new Error("Il file non è un pacchetto di Jarvis mobile (JSON non leggibile)."); }
+    if (J.eCifrato(o)) {
+      const pw = await chiediPassword(); if (pw === null) return;
+      o = JSON.parse(await J.decifra(testo, pw));
+    }
+    const r = J.validaPacchetto(o); if (!r.ok) throw new Error(r.errore);
+    await A.salvaPacchetto(r.pacchetto); P = r.pacchetto; ricerca = ""; materiaAperta = null;
+    aggiornaTestata(); vai("cerca");
+    toast("Dati importati: " + Object.keys(P.materie).length + " materie, aggiornati al " + dataIt(P.generatoIl) + ".");
+  } catch (e) { toast(e.message || String(e), true); }
+}
+function scegliFile() { const f = $("#file"); f.value = ""; f.click(); }
+$("#file").onchange = e => { const f = e.target.files && e.target.files[0]; if (f) importaFile(f); };
+
+/* ---------- viste ---------- */
+function senzaDati() {
+  return '<section class="scheda vuoto"><h2>Nessun dato: importa un file</h2><p>Su Jarvis, al PC d\'ufficio, apri «Telefono», scegli i dati e scarica il file. Poi aprilo da qui.</p><button class="prim" data-azione="importa">Importa un file</button></section>';
+}
+function campi(riga, colonne) {
+  const v = colonne.filter(c => riga[c] !== undefined && riga[c] !== null && String(riga[c]).trim() !== "");
+  if (!v.length) return '<p class="nota">Nessun dato in questa riga.</p>';
+  return '<dl class="campi">' + v.map(c => '<div class="campo"><dt>' + esc(c) + '</dt><dd>' + esc(/^\d{4}-\d{2}-\d{2}$/.test(String(riga[c]).trim()) ? dataIt(String(riga[c]).trim()) : riga[c]) + '</dd></div>').join("") + '</dl>';
+}
+const sensibileTesto = m => m && m.sensibile ? ' <span class="pill warn">Sensibile</span>' : "";
+
+function vistaCerca() {
+  if (!P) return senzaDati();
+  const tot = Object.keys(P.materie).length;
+  return '<section class="scheda"><h2>Cerca un militare</h2><p class="nota">Per cognome o matricola, in ' + tot + ' materie.</p><p><input type="search" id="q" placeholder="Cognome o matricola" value="' + esc(ricerca) + '" autocomplete="off" aria-label="Cognome o matricola"></p></section><div id="risultati"></div>';
+}
+function disegnaRisultati() {
+  const box = $("#risultati"); if (!box) return;
+  if (ricerca.trim().length < 2) { box.innerHTML = '<p class="nota" style="text-align:center">Scrivi almeno due lettere.</p>'; return; }
+  const r = J.cercaMilitari(P, ricerca);
+  if (!r.length) { box.innerHTML = '<section class="scheda vuoto"><h2>Nessun risultato</h2><p>Controlla la scrittura, oppure aggiorna i dati.</p></section>'; return; }
+  box.innerHTML = r.slice(0, 60).map(x => '<button class="voce" data-mat="' + esc(x.mat) + '"><span><b>' + esc(x.nome || "(senza nome)") + '</b><br><span class="nota mono">' + esc(x.mat) + '</span></span><span class="nota">' + x.materie.map(c => esc(P.materie[c].nome)).join(", ") + '</span></button>').join("") + (r.length > 60 ? '<p class="nota" style="text-align:center">Mostrati 60 risultati su ' + r.length + ': restringi la ricerca.</p>' : "");
+}
+function vistaScheda(mat) {
+  const sc = J.schedaMilitare(P, mat);
+  const nome = (J.cercaMilitari(P, mat)[0] || {}).nome || mat;
+  const per = {};
+  for (const s of sc) (per[s.cod] = per[s.cod] || []).push(s);
+  const col = t => P.materie[t.cod].tabelle.find(x => x.nome === t.tabella).colonne;
+  return '<div class="riga-az" style="margin-bottom:12px"><button data-vai="cerca">← Risultati</button></div><section class="scheda"><h2>' + esc(nome) + '</h2><p class="nota mono">' + esc(mat) + '</p></section><div class="griglia">' +
+    Object.entries(per).map(([cod, lista]) => '<section class="scheda"><h2>' + esc(P.materie[cod].nome) + sensibileTesto(P.materie[cod]) + '</h2>' + lista.map(t => (t.tabella !== P.materie[cod].nome ? '<p class="nota" style="margin:10px 0 0">' + esc(t.tabella) + '</p>' : "") + campi(t.riga, col(t))).join("") + '</section>').join("") + '</div>';
+}
+function dateFerie() { return Object.values(P.materie).find(m => m.tipo === "ferie"); }
+function vistaFerie() {
+  if (!P) return senzaDati();
+  const f = dateFerie();
+  if (!f) return '<section class="scheda vuoto"><h2>Piano ferie non presente</h2><p>Nel file importato non c\'è il Piano ferie. Esportalo di nuovo da Jarvis includendolo.</p><button class="prim" data-azione="importa">Importa un file</button></section>';
+  const d = f.dati, ass = J.assentiInData(P, dataFerie);
+  const sezUff = {}; (d.sezioni || []).forEach(s => sezUff[s.id] = s.uid);
+  const persUff = {}; (d.persone || []).forEach(p => persUff[p.id] = (p.sezioni || []).map(s => sezUff[s]));
+  const lista = ufficioFerie ? ass.filter(a => (persUff[a.pid] || []).includes(ufficioFerie)) : ass;
+  const cod = {}; (d.codici || []).forEach(c => cod[c.cod] = c.des);
+  const uffici = d.uffici || [];
+  return '<section class="scheda"><h2>Chi è assente</h2><div class="sposta"><button data-giorno="-1" aria-label="Giorno precedente">‹</button><input type="date" id="data-ferie" value="' + esc(dataFerie) + '" aria-label="Data"><button data-giorno="1" aria-label="Giorno successivo">›</button></div><div class="riga-az"><span class="nota">' + esc(nomeGiorno(dataFerie)) + ' ' + esc(dataIt(dataFerie)) + '</span><button data-oggi="1">Oggi</button></div>' +
+    (uffici.length > 1 ? '<p style="margin-top:12px"><select id="uff" aria-label="Ufficio"><option value="">Tutti gli uffici</option>' + uffici.map(u => '<option value="' + esc(u.id) + '"' + (u.id === ufficioFerie ? " selected" : "") + '>' + esc(u.nome) + '</option>').join("") + '</select></p>' : "") + '</section>' +
+    '<section class="scheda"><h2>' + lista.length + (lista.length === 1 ? ' assente' : ' assenti') + '</h2>' + (lista.length ? lista.map(a => '<div class="assente"><div><b>' + esc(a.persona) + '</b><br><span class="nota">' + esc(cod[a.codice] || a.codice) + '</span></div><div class="nota mono" style="text-align:right">' + esc(a.codice) + '<br>' + esc(breve(a.dal)) + (a.al !== a.dal ? ' - ' + esc(breve(a.al)) : "") + '</div></div>').join("") : '<p class="nota">Nessuna assenza in questa data.</p>') + '</section>';
+}
+function vistaMaterie() {
+  if (!P) return senzaDati();
+  if (materiaAperta && P.materie[materiaAperta]) return vistaMateria(materiaAperta);
+  return '<div class="griglia due">' + Object.entries(P.materie).map(([cod, m]) => {
+    const n = m.tipo === "ferie" ? (m.dati.persone.length + " persone, " + m.dati.assenze.length + " assenze") : (m.tabelle.length + " tabelle, " + m.tabelle.reduce((a, t) => a + t.righe.length, 0) + " righe");
+    return '<button class="voce" data-materia="' + esc(cod) + '"><span><b>' + esc(m.nome) + '</b>' + sensibileTesto(m) + '<br><span class="nota">' + esc(n) + '</span></span><span aria-hidden="true">›</span></button>';
+  }).join("") + '</div>';
+}
+let tabellaAperta = 0, filtroMateria = "", limiteRighe = 100;
+function vistaMateria(cod) {
+  const m = P.materie[cod];
+  const testa = '<div class="riga-az" style="margin-bottom:12px"><button data-materia="">← Materie</button></div><section class="scheda"><h2>' + esc(m.nome) + sensibileTesto(m) + '</h2>';
+  if (m.tipo === "ferie") return testa + '<p class="nota">Il Piano ferie si consulta dalla sezione «Ferie».</p></section>';
+  const t = m.tabelle[tabellaAperta] || m.tabelle[0];
+  return testa + (m.tabelle.length > 1 ? '<p><select id="tab" aria-label="Tabella">' + m.tabelle.map((x, i) => '<option value="' + i + '"' + (x === t ? " selected" : "") + '>' + esc(x.nome) + ' (' + x.righe.length + ')</option>').join("") + '</select></p>' : "") +
+    '<p><input type="search" id="fm" placeholder="Filtra le righe" value="' + esc(filtroMateria) + '" autocomplete="off" aria-label="Filtra le righe"></p></section><div id="righe-materia"></div>';
+}
+function disegnaRighe() {
+  const box = $("#righe-materia"); if (!box || !materiaAperta) return;
+  const m = P.materie[materiaAperta], t = m.tabelle[tabellaAperta] || m.tabelle[0], q = filtroMateria.trim().toLowerCase();
+  const ok = q ? t.righe.filter(r => t.colonne.some(c => String(r[c] == null ? "" : r[c]).toLowerCase().includes(q))) : t.righe;
+  if (!ok.length) { box.innerHTML = '<section class="scheda vuoto"><h2>Nessuna riga</h2><p>' + (q ? "Nessuna riga corrisponde al filtro." : "Questa tabella è vuota.") + '</p></section>'; return; }
+  box.innerHTML = '<div class="griglia due">' + ok.slice(0, limiteRighe).map(r => '<section class="scheda" style="margin:0">' + campi(r, t.colonne) + '</section>').join("") + '</div>' +
+    (ok.length > limiteRighe ? '<p style="text-align:center;margin-top:14px"><button data-altre="1">Mostra altre (' + (ok.length - limiteRighe) + ')</button></p>' : '<p class="nota" style="text-align:center;margin-top:12px">' + ok.length + (ok.length === 1 ? " riga" : " righe") + '</p>');
+}
+function vistaDati() {
+  if (!P) return senzaDati();
+  const e = J.etaDati(P, oggiIso());
+  return '<section class="scheda"><h2>Dati sul telefono</h2><p>Esportati il <b class="mono">' + esc(dataIt(P.generatoIl)) + '</b>, ' + e.giorni + (e.giorni === 1 ? " giorno fa." : " giorni fa.") + '</p>' +
+    (e.vecchio ? '<p><span class="pill warn">Dati vecchi</span> <span class="nota">Hanno più di ' + J.SOGLIA_VECCHIO_GIORNI + ' giorni: esporta un file nuovo da Jarvis.</span></p>' : "") +
+    '<div style="margin:10px 0">' + Object.values(P.materie).map(m => '<div class="assente"><span>' + esc(m.nome) + '</span>' + (m.sensibile ? '<span class="pill warn">Sensibile</span>' : '<span class="pill ok">Ordinaria</span>') + '</div>').join("") + '</div>' +
+    '<div class="riga-az"><button class="prim" data-azione="importa">Importa un file</button><button class="bad" data-azione="cancella">Cancella i dati</button></div>' +
+    '<p class="nota">Dopo l\'importazione cancella il file dai Download e dalla posta.</p></section>';
+}
+
+/* ---------- navigazione ---------- */
+function vai(v) {
+  vistaAttuale = v; const m = $("#vista");
+  document.querySelectorAll("nav.barra button").forEach(b => b.dataset.vai === (v === "scheda" ? "cerca" : v) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  m.innerHTML = v === "cerca" ? vistaCerca() : v === "ferie" ? vistaFerie() : v === "materie" ? vistaMaterie() : v === "dati" ? vistaDati() : "";
+  if (v === "cerca" && P) disegnaRisultati();
+  if (v === "materie" && P && materiaAperta) disegnaRighe();
+  window.scrollTo(0, 0);
+}
+function apriScheda(mat) { $("#vista").innerHTML = vistaScheda(mat); vistaAttuale = "scheda"; window.scrollTo(0, 0); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.vai) { materiaAperta = b.closest("nav") ? null : materiaAperta; vai(b.dataset.vai); }
+  else if (b.dataset.mat) apriScheda(b.dataset.mat);
+  else if (b.dataset.materia !== undefined) { materiaAperta = b.dataset.materia || null; tabellaAperta = 0; filtroMateria = ""; limiteRighe = 100; vai("materie"); }
+  else if (b.dataset.giorno) { dataFerie = aggiungiGiorni(dataFerie, +b.dataset.giorno); vai("ferie"); }
+  else if (b.dataset.oggi) { dataFerie = oggiIso(); vai("ferie"); }
+  else if (b.dataset.altre) { limiteRighe += 100; disegnaRighe(); }
+  else if (b.dataset.azione === "importa") scegliFile();
+  else if (b.dataset.azione === "cancella") dialogo('<h3>Cancellare i dati?</h3><p class="nota">I dati importati saranno tolti dal telefono. Dovrai importare di nuovo un file.</p><div class="riga-az"><button class="bad" id="canc-ok">Cancella</button><button data-chiudi>Annulla</button></div>', d => {
+    d.querySelector("#canc-ok").onclick = async () => { d.close(); try { await A.cancellaPacchetto(); P = null; aggiornaTestata(); vai("dati"); toast("Dati cancellati dal telefono."); } catch (er) { toast(er.message, true); } };
+  });
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "q") { ricerca = e.target.value; disegnaRisultati(); }
+  else if (e.target.id === "fm") { filtroMateria = e.target.value; limiteRighe = 100; disegnaRighe(); }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "data-ferie" && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { dataFerie = e.target.value; vai("ferie"); }
+  else if (e.target.id === "uff") { ufficioFerie = e.target.value; vai("ferie"); }
+  else if (e.target.id === "tab") { tabellaAperta = +e.target.value; limiteRighe = 100; vai("materie"); }
+});
+
+/* ---------- avvio ---------- */
+async function avvio() {
+  try { P = await A.leggiPacchetto(); if (P && !J.validaPacchetto(P).ok) P = null; } catch (e) { P = null; toast(e.message, true); }
+  aggiornaTestata(); vai(P ? "cerca" : "dati");
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (new URLSearchParams(location.search).get("importa")) {
+    history.replaceState(null, "", location.pathname);
+    try {
+      const c = await caches.open("jarvis-mobile-importa"), r = await c.match("./pacchetto-condiviso");
+      if (r) { const b = await r.blob(); await c.delete("./pacchetto-condiviso"); await importaFile(new File([b], "condiviso.json")); }
+      else toast("Dal menu «Condividi» non è arrivato nessun file.", true);
+    } catch (e) { toast("Importazione dal menu «Condividi» non riuscita.", true); }
+  }
+}
+avvio();
+</script>
+</body>
+</html>
