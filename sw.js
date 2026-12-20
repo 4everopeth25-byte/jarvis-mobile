@@ -1,5 +1,5 @@
 /* Service worker di Jarvis mobile: l'app funziona senza rete; riceve il file dal menu «Condividi». */
-const CACHE = "jarvis-mobile-v2", CACHE_IMPORTA = "jarvis-mobile-importa";
+const CACHE = "jarvis-mobile-v3", CACHE_IMPORTA = "jarvis-mobile-importa";
 const FILE = ["./", "index.html", "core.js", "archivio.js", "installa.js", "manifest.webmanifest",
   "icona-192.png", "icona-512.png", "icona-maskable-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)).then(() => self.skipWaiting())); });

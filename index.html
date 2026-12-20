@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jarvis mobile</title>
 <meta name="description" content="Consultazione dei dati di Jarvis sul telefono, senza rete.">
-<meta name="theme-color" content="#0A1430">
+<meta name="theme-color" content="#040d22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icona-192.png">
 <link rel="apple-touch-icon" href="icona-192.png">
@@ -77,6 +77,35 @@ dialog::backdrop{background:rgba(8,15,37,.6)}
 .installa .btn.pri{background:var(--sig);border-color:var(--sig);color:var(--sig-ink);min-height:44px;padding:8px 18px}
 .installa .tondo{min-width:44px;min-height:44px;padding:0;border-radius:999px;background:transparent;border:0;color:#fff;font-size:16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ==== GRAFICA 2027 (HUD blu), solo con tema scuro del telefono; il tema chiaro resta com'era ==== */
+@media (prefers-color-scheme:dark){
+  :root{--navy:#061232;--bg:#040d22;--card:rgba(9,30,70,.78);--ink:#dbeeff;--muted:#8fb4dc;--line:rgba(70,165,255,.30);--sig:#37c6ff;--sig-ink:#031126;--glow:0 0 18px rgba(55,198,255,.16)}
+  body{background:
+    repeating-linear-gradient(0deg,rgba(70,165,255,.06) 0 1px,transparent 1px 42px),
+    repeating-linear-gradient(90deg,rgba(70,165,255,.06) 0 1px,transparent 1px 42px),
+    radial-gradient(120% 70% at 50% -10%,#0d2f66 0,transparent 60%),#040d22;background-attachment:fixed}
+  header.testata{background:rgba(6,18,50,.92);border-bottom:1px solid var(--sig);box-shadow:0 1px 18px rgba(55,198,255,.22)}
+  header.testata h1{letter-spacing:.14em;text-transform:uppercase;font:600 17px var(--mono)}
+  header.testata p{color:var(--muted);font-family:var(--mono);font-size:12px;letter-spacing:.06em}
+  .scheda,dialog{border:1px solid var(--line);box-shadow:var(--glow),inset 0 1px 0 rgba(160,215,255,.08);background:linear-gradient(180deg,rgba(14,42,92,.78),rgba(7,22,54,.82))}
+  .scheda h2{font:600 15px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ciano-chiaro,#c4ecff)}
+  .campo dt{font:11.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .campo{border-bottom-color:rgba(70,165,255,.16)}
+  input[type=search],input[type=date],input[type=password],select{background:rgba(2,12,34,.8);border:1px solid var(--line);border-radius:10px}
+  input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--sig);outline-offset:2px;box-shadow:0 0 0 4px rgba(55,198,255,.2)}
+  button,.btn{border:1px solid var(--line);background:rgba(55,198,255,.08);color:#dbeeff;border-radius:10px;letter-spacing:.06em}
+  button.prim{background:var(--sig);border-color:var(--sig);color:var(--sig-ink)}
+  .voce{border:1px solid var(--line);border-radius:12px;background:rgba(8,26,62,.7)}
+  .pill{font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;border-radius:6px}
+  nav.barra{background:rgba(6,18,50,.94);border-top:1px solid var(--sig);box-shadow:0 -1px 18px rgba(55,198,255,.22)}
+  nav.barra button{border-radius:10px;font:600 11.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  nav.barra button[aria-current=page]{background:rgba(55,198,255,.16);color:#c4ecff}
+  .toast{border:1px solid var(--line);background:#061232}
+  .installa{border:1px solid var(--line);background:#061232}
+  dialog::backdrop{background:rgba(2,8,24,.72)}
+}
+@media (max-width:420px){main{padding-left:12px;padding-right:12px}.scheda{padding:16px}}
+/* ==== fine GRAFICA 2027 ==== */
 </style>
 </head>
 <body>
